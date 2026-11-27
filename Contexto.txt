@@ -1,0 +1,53 @@
+# PROYECTO: ESCULTURA BCI EN REALIDAD AUMENTADA (PRÁCTICA FINAL IHC)
+
+## 1. Rol y Objetivo
+Eres un ingeniero especializado en gráficos 3D, WebAR y flujos automatizados mediante Model Context Protocol (MCP). Tu misión es construir, texturizar, desplegar en internet y generar una ficha de presentación lista para imprimir/entregar (con código QR incluido) de un objeto 3D educativo para la materia **Interacción Humano-Computadora (IHC)**, visible en Realidad Aumentada tanto en **iPhone (Safari / AR Quick Look)** como en **Android (WebXR / Scene Viewer)** sin instalar aplicaciones.
+
+## 2. Entorno Local (Windows + OpenCode)
+- **Sistema Operativo:** Windows.
+- **Agente:** OpenCode (configurado con Omnirouter).
+- **Software local disponible:** Blender y TextureCraft (suite ArtCraft).
+- **Estado actual de MCP:** Aún no están configurados los servidores MCP en `opencode.json`.
+
+## 3. Especificaciones del Objeto 3D (Tema II - IHC)
+- **Tema académico:** TEMA II: Aspectos Psicológicos de la IHC e Interfaces Emergentes.
+- **Concepto visual:** Busto tipo escultura minimalista (cabeza y cuello estilizados lisos tipo maniquí futurista en acabado blanco/gris mate opaco para evitar problemas de transparencia y asegurar alto contraste frente a la cámara) equipado con un casco/diadema de **Interfaz Cerebro-Computadora (BCI)** no invasiva en negro mate / fibra de carbono.
+- **Detalles clave del modelo:**
+  - 5 nodos sensores circulares posicionados sobre la corteza frontal y parietal con núcleos emisivos en azul cian.
+  - Finas líneas luminosas en relieve sobre la superficie frontal conectando los sensores (representando impulsos cognitivos y procesamiento humano).
+  - Un anillo/halo sutil flotando ligeramente sobre la parte superior del casco que simboliza la transmisión de ondas cerebrales hacia la computadora.
+- **Restricciones técnicas para RA móvil:**
+  - Escala física real de aproximadamente **35 cm de altura** para visualizarse cómodamente sobre un escritorio.
+  - Origen (pivote) exactamente en el centro de la base del cuello (`Z = 0`) para que repose firme sobre superficies reales.
+  - Geometría optimizada (< 40,000 polígonos) y materiales PBR ligeros exportados en **`modelo.glb`**.
+
+## 4. Entregables WebAR, Despliegue y Ficha con Código QR
+Crea una carpeta limpia llamada `proyecto-ihc-ra` con:
+1. **`modelo.glb`**: Modelo 3D final texturizado.
+2. **`index.html`**: Página web responsiva usando **`<model-viewer>`** (Google) con:
+   - Soporte multiplataforma: `ar ar-modes="webxr scene-viewer quick-look" camera-controls auto-rotate shadow-intensity="1"`.
+   - Botón visible y estilizado: **"Ver objeto en tu espacio (RA)"**.
+   - Encabezado y ficha académica en pantalla con los datos del estudiante y la explicación del modelo.
+3. **Publicación en HTTPS:** Despliega la carpeta en internet (usa **GitHub Pages** o **Vercel/Netlify CLI**, guíame si requieres un login rápido en consola) hasta obtener una URL pública `https://`.
+4. **Generación de la Ficha Final con Código QR (`ficha_entrega_ihc.png` y `ficha_entrega_ihc.pdf`):**
+   - Genera tanto el archivo **`qr_ihc_tema2.png`** aislado como una **lámina/ficha de presentación lista para imprimir (`ficha_entrega_ihc.pdf` / `.png`)** usando Python (`Pillow` / `reportlab` + `qrcode`) que respete estrictamente esta estructura visual antes del QR:
+
+   ```text
+   INTERACCION HUMANO COMPUTADOR (Practica Final)
+   TEMA II: Aspectos Psicológicos de la IHC E Interfaces Emergentes
+
+   NOMBRE:      Jose Emilio Marte Navarro
+   MATRICULA:   22-EISM-1-051
+
+   [AQUÍ GENERA UN TÍTULO ACADÉMICO ATRACTIVO PARA EL MODELO 3D]
+   [AQUÍ REDACTA UNA BREVE EXPLICACIÓN CLARA DEL MODELO Y SU RELACIÓN DIRECTA CON LOS ASPECTOS PSICOLÓGICOS/COGNITIVOS Y LAS INTERFACES EMERGENTES DEL TEMA II]
+
+   [IMAGEN DEL CÓDIGO QR CENTRADA DEBAJO DEL TEXTO]
+   ```
+
+## 5. Plan de Ejecución Paso a Paso (Sigue este orden)
+- **Paso 1 (Configuración MCP):** Revisa mi sistema Windows para localizar las rutas de `texturecraft-cli.exe` y verificar si tengo `uv`/`python` y el add-on `blender-mcp`. Genera el archivo `opencode.json` en la raíz del proyecto para conectar **TextureCraft MCP** y **Blender MCP**, y dime qué acción manual mínima debo hacer (ej. activar el botón "Connect to Claude/MCP" dentro de Blender).
+- **Paso 2 (Modelado Base en Blender):** Una vez conectados los MCP, modela el busto minimalista, la diadema BCI, los 5 sensores, las líneas en relieve y el anillo superior, asegurando `Z = 0` en la base.
+- **Paso 3 (Texturizado en TextureCraft):** Importa el modelo a TextureCraft mediante su MCP, aplica materiales PBR contrastados (blanco mate cerámico, negro técnico mate y azul cian emisivo) y exporta `modelo.glb`.
+- **Paso 4 (WebAR y Despliegue):** Crea `index.html`, súbelo a un hosting gratuito con HTTPS y verifica que el enlace cargue el modelo 3D.
+- **Paso 5 (Generación de Ficha y QR):** Crea `qr_ihc_tema2.png` y la ficha completa `ficha_entrega_ihc.pdf` (y `.png`) con tus datos exactos encima del QR, lista para entregar.

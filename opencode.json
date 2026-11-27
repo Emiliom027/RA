@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcpServers": {
+    "texture-craft": {
+      "command": "C:\\Program Files\\TextureCraft\\texturecraft-cli.exe"
+    },
+    "blender": {
+      "command": "C:\\Users\\josee\\Nextcloud\\Documents\\O&M\\INTERACCION HUMANO COMPUTADOR\\PRACTICA FINAL\\.venv\\Scripts\\mcp-for-blender.exe"
+    }
+  }
+}
