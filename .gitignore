@@ -1,0 +1,15 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+*.png0000.png
+*.png0001.png
+*.png0002.png
+*.png0003.png
+*.png0004.png
+*.png0005.png
+*.png0006.png
+*.blend
+ficha_entrega_ihc_print*.pdf
+ficha_entrega_ihc_print*.png
+*.log
