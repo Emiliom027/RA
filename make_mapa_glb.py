@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Genera mapa_conceptual.glb (visible en RA):
-  - Nodo central "Tema II" conectado a TODOS los ítems
-  - Panel plano con la textura del cuadro de información (estudiante + QR + título)
-Medidas en metros. En glTF el eje vertical es Y (arriba); en Blender (Z-up) la
-base quedará en Z=0 al importarlo. El panel mira hacia +Y (hacia la cámara).
+DEPRECADO: el mapa conceptual ahora vive dentro de docs/modelo.glb (único visor/RA).
+Ver make_modelo_unico.py, que fusiona rostro + mapa + cuadro de información.
+Este script solo conserva la generación de mapa_conceptual.glb eliminado.
 """
 import os
 import numpy as np

@@ -129,17 +129,6 @@
     }
     .map-link:hover { text-decoration: underline; }
     .map-link:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; border-radius: 4px; }
-    .map-ar-btn {
-      width: 100%; margin-top: 0.6rem;
-      padding: 0.8rem 1.1rem; border-radius: 0.8rem; cursor: pointer;
-      border: 1px solid rgba(0, 229, 255, 0.55); background: transparent; color: #00e5ff;
-      font-family: inherit; font-size: 0.88rem; font-weight: 800; letter-spacing: 0.02em;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .map-ar-btn:active { transform: scale(0.98); }
-    .map-ar-btn:hover { background: rgba(0, 229, 255, 0.12); }
-    .map-ar-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
-    .map-ar-btn:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
     .hint {
       text-align: center;
       font-size: 0.7rem;
@@ -171,17 +160,6 @@
     .map-head { padding: 1.25rem 1.4rem 0.4rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
     .map-head h3 { font-size: 1.15rem; font-weight: 800; }
     .map-head p { color: #94a3b8; font-size: 0.82rem; max-width: 48ch; }
-    .map-ar-inline {
-      margin-top: 0.9rem; width: 100%;
-      padding: 0.8rem 1.1rem; border-radius: 0.8rem; cursor: pointer;
-      border: 1px solid rgba(0, 229, 255, 0.55); background: transparent; color: #00e5ff;
-      font-family: inherit; font-size: 0.88rem; font-weight: 800; letter-spacing: 0.02em;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .map-ar-inline:active { transform: scale(0.98); }
-    .map-ar-inline:hover { background: rgba(0, 229, 255, 0.12); }
-    .map-ar-inline[disabled] { opacity: 0.5; cursor: not-allowed; }
-    .map-ar-inline:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
     .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .controls button {
       font-family: inherit; font-size: 0.75rem; font-weight: 800;
@@ -245,7 +223,7 @@
       <model-viewer
         id="mv"
         src="modelo.glb"
-        alt="Busto humano con casco de interfaz cerebro-computadora (BCI) de 11 sensores EEG"
+        alt="Escultura BCI completa en un solo modelo: rostro con casco BCI, mapa conceptual del Tema II y cuadro de información del estudiante"
         ar
         ar-modes="webxr scene-viewer quick-look"
         camera-controls
@@ -257,6 +235,10 @@
         environment-image="neutral"
         poster="preview_render.png"
         reveal="auto"
+        camera-orbit="-35deg 65deg 2.6m"
+        camera-target="0.8m 0.55m 0m"
+        min-camera-orbit="auto auto 0.4m"
+        max-camera-orbit="auto auto 6m"
       ></model-viewer>
     </div>
 
@@ -279,7 +261,6 @@
           <img src="qr_ihc_tema2.png" alt="Código QR BCI IHC Tema II">
         </div>
         <button class="ar-btn" id="arBtn" disabled>Ver objeto en tu espacio (RA)</button>
-        <button class="map-ar-btn" id="mapArBtn" disabled>Ver mapa conceptual en tu espacio (RA)</button>
         <a class="map-link" href="#mapa">Ver mapa conceptual 3D ↓</a>
         <div class="hint" id="hint">Cargando modelo…</div>
       </div>
@@ -310,22 +291,6 @@
               <button type="button" id="btnReset">Restablecer vista</button>
             </div>
           </div>
-
-          <model-viewer
-            id="mapArViewer"
-            src="mapa_conceptual.glb"
-            alt="Mapa conceptual 3D en realidad aumentada: nodo Tema II conectado a todos los ítems, con el cuadro de información del estudiante"
-            ar
-            ar-modes="webxr scene-viewer quick-look"
-            camera-controls
-            shadow-intensity="1"
-            exposure="1.05"
-            environment-image="neutral"
-            reveal="auto"
-            style="display:block"
-          ></model-viewer>
-
-          <button type="button" class="map-ar-inline" id="mapArBtnInline" disabled>Ver mapa conceptual en tu espacio (RA)</button>
 
           <div id="scene" aria-label="Escena 3D del mapa conceptual"></div>
 
@@ -380,14 +345,6 @@
     const mv = document.getElementById('mv');
     const btn = document.getElementById('arBtn');
     const hint = document.getElementById('hint');
-    const mapArViewer = document.getElementById('mapArViewer');
-    const mapArBtn = document.getElementById('mapArBtn');
-    const mapArBtnInline = document.getElementById('mapArBtnInline');
-
-    function setMapBtns(enabled) {
-      if (mapArBtn) mapArBtn.disabled = !enabled;
-      if (mapArBtnInline) mapArBtnInline.disabled = !enabled;
-    }
 
     mv.addEventListener('load', () => {
       btn.disabled = false;
@@ -405,21 +362,6 @@
         hint.textContent = 'RA no disponible en este dispositivo.';
       }
     });
-
-    /* Mapa conceptual en RA (mismo visor en ambas secciones) */
-    if (mapArViewer) {
-      mapArViewer.addEventListener('load', () => setMapBtns(true));
-      mapArViewer.addEventListener('error', () => setMapBtns(false));
-    }
-    async function launchMapAR() {
-      try {
-        await mapArViewer.activateAR();
-      } catch (e) {
-        hint.textContent = 'RA no disponible en este dispositivo.';
-      }
-    }
-    if (mapArBtn) mapArBtn.addEventListener('click', launchMapAR);
-    if (mapArBtnInline) mapArBtnInline.addEventListener('click', launchMapAR);
   </script>
 
   <script type="module">
