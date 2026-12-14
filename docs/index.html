@@ -6,16 +6,31 @@
   <title>Escultura BCI — Realidad Aumentada · IHC Tema II</title>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background: radial-gradient(circle at 50% 20%, #0b1220 0%, #04070d 70%);
       color: #f1f5f9;
+      line-height: 1.55;
+    }
+
+    /* ── HERO: modelo 3D (pantalla principal) ─────────────────────── */
+    .hero {
+      position: relative;
+      height: clamp(600px, 82vh, 760px);
       overflow: hidden;
     }
-    .stage { position: fixed; inset: 0; }
+    .stage { position: absolute; inset: 0; }
     model-viewer {
       width: 100%;
       height: 100%;
@@ -24,13 +39,14 @@
       --progress-bar-color: #00e5ff;
     }
     .hud {
-      position: fixed;
+      position: absolute;
       inset: 0;
       pointer-events: none;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: clamp(1rem, 3vw, 2rem);
+      z-index: 2;
     }
     .hud > * { pointer-events: auto; }
     .badge {
@@ -120,54 +136,206 @@
       margin-top: 0.6rem;
     }
     @media (max-width: 520px) {
+      .hero { height: clamp(680px, 95vh, 860px); }
       .card { max-width: 100%; padding: 1rem; }
       .qr-container img { width: 120px; height: 120px; }
+    }
+
+    /* ── MAPA CONCEPTUAL 3D (misma página, debajo del modelo) ─────── */
+    .map-section { padding: clamp(2.5rem, 6vw, 4rem) clamp(1rem, 3vw, 2rem); }
+    .wrap-map { max-width: 1180px; margin: 0 auto; }
+    .map-intro { max-width: 62ch; margin-bottom: 1.5rem; }
+    .map-intro h2 { font-size: clamp(1.4rem, 3.4vw, 2.1rem); font-weight: 800; line-height: 1.15; margin-bottom: 0.5rem; }
+    .map-intro h2 span { color: #00e5ff; }
+    .map-intro p { color: #94a3b8; font-size: 0.95rem; }
+    .map-shell {
+      position: relative;
+      border-radius: 1.4rem;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background:
+        radial-gradient(circle at 50% 120%, rgba(0, 229, 255, 0.10), transparent 55%),
+        linear-gradient(180deg, rgba(15, 23, 42, 0.65), rgba(4, 7, 13, 0.9));
+      overflow: hidden;
+    }
+    .map-head { padding: 1.25rem 1.4rem 0.4rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .map-head h3 { font-size: 1.15rem; font-weight: 800; }
+    .map-head p { color: #94a3b8; font-size: 0.82rem; max-width: 48ch; }
+    .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .controls button {
+      font-family: inherit; font-size: 0.75rem; font-weight: 800;
+      padding: 0.55rem 0.9rem; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(6, 12, 22, 0.8); color: #cbd5e1;
+    }
+    .controls button.active { background: #00e5ff; color: #04121a; border-color: #00e5ff; }
+    .controls button:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
+    #scene { height: 560px; touch-action: pan-y; cursor: grab; }
+    #scene:active { cursor: grabbing; }
+    #scene canvas { display: block; }
+    .legend {
+      position: absolute; left: 1rem; bottom: 1rem;
+      display: flex; flex-direction: column; gap: 0.35rem;
+      font-size: 0.72rem; color: #94a3b8;
+      background: rgba(4, 10, 20, 0.72); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 0.8rem; padding: 0.7rem 0.85rem; backdrop-filter: blur(8px);
+      pointer-events: none; list-style: none;
+    }
+    .legend li { display: flex; align-items: center; gap: 0.5rem; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+    .detail {
+      position: absolute; right: 1rem; bottom: 1rem; width: min(320px, calc(100% - 2rem));
+      background: rgba(6, 12, 22, 0.9); border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 1rem; padding: 1rem 1.1rem; backdrop-filter: blur(12px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+    .detail .tag {
+      display: inline-block; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; color: #00e5ff; margin-bottom: 0.35rem;
+    }
+    .detail h4 { font-size: 1.02rem; margin-bottom: 0.4rem; line-height: 1.25; }
+    .detail p { font-size: 0.83rem; color: #cbd5e1; }
+    .detail .rel { margin-top: 0.6rem; font-size: 0.75rem; color: #94a3b8; }
+    .detail .rel b { color: #7dd3fc; }
+    .notes { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .note {
+      border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 1rem; padding: 1.1rem 1.2rem;
+      background: rgba(6, 12, 22, 0.65);
+    }
+    .note h4 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .note p, .note li { font-size: 0.85rem; color: #cbd5e1; }
+    .note ul { padding-left: 1.1rem; }
+    footer.page-foot {
+      max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 2rem) 2.5rem;
+      color: #64748b; font-size: 0.78rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem;
+    }
+    @media (max-width: 640px) {
+      .detail { position: static; width: auto; margin: 0 1rem 1rem; }
+      .legend { display: none; }
+      #scene { height: 480px; }
     }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <model-viewer
-      id="mv"
-      src="modelo.glb"
-      alt="Busto humano con casco de interfaz cerebro-computadora (BCI) de 11 sensores EEG"
-      ar
-      ar-modes="webxr scene-viewer quick-look"
-      camera-controls
-      auto-rotate
-      auto-rotate-delay="2500"
-      rotation-per-second="12deg"
-      shadow-intensity="1"
-      exposure="1.05"
-      environment-image="neutral"
-      poster="preview_render.png"
-      reveal="auto"
-    ></model-viewer>
-  </div>
 
-  <div class="hud">
-    <div class="badge">IHC · Tema II · Interfaces Emergentes</div>
-    <div class="card">
-      <h1>Neuro-Córtex BCI: Mente y Máquina en Simbiosis Cognitiva</h1>
-      <div class="meta">Busto escultórico · Casco BCI no invasivo · 11 electrodos sistema 10-20</div>
-      <p>
-        El modelo representa la convergencia entre el procesamiento cognitivo humano y las
-        interfaces emergentes. La diadema BCI, con once nodos EEG y pistas luminosas cian,
-        simboliza la lectura de impulsos neuronales en tiempo real y plantea los debates
-        psicológicos del Tema II: privacidad mental, extensión de la cognición y simbiosis
-        usuario-máquina.
-      </p>
-      <div class="student">
-        Jose Emilio Marte Navarro · Matrícula 22-EISM-1-051
-      </div>
-      <div class="qr-container">
-        <img src="qr_ihc_tema2.png" alt="Código QR BCI IHC Tema II">
-      </div>
-      <button class="ar-btn" id="arBtn" disabled>Ver objeto en tu espacio (RA)</button>
-      <a class="map-link" href="mapa-conceptual.html">Ver mapa conceptual 3D</a>
-      <div class="hint" id="hint">Cargando modelo…</div>
+  <!-- ═══ MODELO 3D + CUADRO DE INFORMACIÓN ═══ -->
+  <section class="hero" aria-label="Modelo 3D de la escultura BCI">
+    <div class="stage">
+      <model-viewer
+        id="mv"
+        src="modelo.glb"
+        alt="Busto humano con casco de interfaz cerebro-computadora (BCI) de 11 sensores EEG"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        camera-controls
+        auto-rotate
+        auto-rotate-delay="2500"
+        rotation-per-second="12deg"
+        shadow-intensity="1"
+        exposure="1.05"
+        environment-image="neutral"
+        poster="preview_render.png"
+        reveal="auto"
+      ></model-viewer>
     </div>
-  </div>
+
+    <div class="hud">
+      <div class="badge">IHC · Tema II · Interfaces Emergentes</div>
+      <div class="card">
+        <h1>Neuro-Córtex BCI: Mente y Máquina en Simbiosis Cognitiva</h1>
+        <div class="meta">Busto escultórico · Casco BCI no invasivo · 11 electrodos sistema 10-20</div>
+        <p>
+          El modelo representa la convergencia entre el procesamiento cognitivo humano y las
+          interfaces emergentes. La diadema BCI, con once nodos EEG y pistas luminosas cian,
+          simboliza la lectura de impulsos neuronales en tiempo real y plantea los debates
+          psicológicos del Tema II: privacidad mental, extensión de la cognición y simbiosis
+          usuario-máquina.
+        </p>
+        <div class="student">
+          Jose Emilio Marte Navarro · Matrícula 22-EISM-1-051
+        </div>
+        <div class="qr-container">
+          <img src="qr_ihc_tema2.png" alt="Código QR BCI IHC Tema II">
+        </div>
+        <button class="ar-btn" id="arBtn" disabled>Ver objeto en tu espacio (RA)</button>
+        <a class="map-link" href="#mapa">Ver mapa conceptual 3D ↓</a>
+        <div class="hint" id="hint">Cargando modelo…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MAPA CONCEPTUAL 3D (misma página) ═══ -->
+  <main>
+    <section class="map-section" id="mapa" aria-label="Mapa conceptual en 3D de la escultura BCI">
+      <div class="wrap-map">
+        <div class="map-intro">
+          <h2>Mapa conceptual <span>3D</span></h2>
+          <p>
+            Todos los ítems conectan directamente con el nodo central <b>Tema II</b>. Arrastra para
+            orbitar, usa la rueda o el pellizco para acercar y toca cualquier nodo para leer su
+            explicación y su relación con el núcleo del proyecto.
+          </p>
+        </div>
+
+        <div class="map-shell">
+          <div class="map-head">
+            <div>
+              <h3>Tema II · IHC</h3>
+              <p>Procesamiento cognitivo · Interfaces emergentes · Aspectos psicológicos · Objetivo y entrega.</p>
+            </div>
+            <div class="controls" role="group" aria-label="Vista del mapa">
+              <button type="button" id="btnOrbit" class="active">Órbita automática</button>
+              <button type="button" id="btnReset">Restablecer vista</button>
+            </div>
+          </div>
+
+          <div id="scene" aria-label="Escena 3D del mapa conceptual"></div>
+
+          <ul class="legend" aria-hidden="true">
+            <li><span class="swatch" style="background:#00e5ff"></span> Núcleo del tema</li>
+            <li><span class="swatch" style="background:#f472b6"></span> Procesamiento cognitivo</li>
+            <li><span class="swatch" style="background:#facc15"></span> Interfaces emergentes</li>
+            <li><span class="swatch" style="background:#a78bfa"></span> Aspectos psicológicos</li>
+            <li><span class="swatch" style="background:#34d399"></span> Objetivo y entrega</li>
+          </ul>
+
+          <aside class="detail" id="detail" aria-live="polite">
+            <span class="tag" id="detailTag">Tema II · IHC</span>
+            <h4 id="detailTitle">Explora el mapa</h4>
+            <p id="detailBody">Toca cualquier nodo para ver qué significa dentro del proyecto. El nodo central es el Tema II completo.</p>
+            <p class="rel" id="detailRel"></p>
+          </aside>
+        </div>
+
+        <div class="notes">
+          <article class="note">
+            <h4>Cómo leer el mapa</h4>
+            <p>Todos los ítems —procesamiento cognitivo, interfaces emergentes, aspectos psicológicos, objetivo/entrega y sus conceptos— conectan directamente con el nodo central <b>Tema II</b>. Toca un nodo para ver su explicación y su relación con el núcleo.</p>
+          </article>
+          <article class="note">
+            <h4>Qué explicaría en la entrega</h4>
+            <ul>
+              <li><b>Objetivo:</b> visualizar en RA cómo la mente se conecta con la máquina sin instalar apps.</li>
+              <li><b>Información necesaria:</b> Tema II, sistema 10-20, 11 electrodos, escala 35 cm, Z=0, PBR y QR/HTTPS.</li>
+              <li><b>Debate:</b> privacidad mental, extensión de la cognición y simbiosis usuario-máquina.</li>
+            </ul>
+          </article>
+          <article class="note">
+            <h4>Información del modelo</h4>
+            <ul>
+              <li>Cabeza real escalada a <b>35 cm</b> con pivote en <b>Z=0</b>, menos de 40 000 polígonos.</li>
+              <li>11 electrodos EEG (sistema 10-20) proyectados sobre el cráneo por <i>ray_cast</i>.</li>
+              <li>Materiales PBR: porcelana mate, fibra negra, titanio oscuro y cian emisivo.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <span>Interacción Humano-Computador · Práctica Final · Tema II</span>
+      <span>Jose Emilio Marte Navarro · 22-EISM-1-051</span>
+    </footer>
+  </main>
 
   <script type="module">
     const mv = document.getElementById('mv');
@@ -190,6 +358,294 @@
         hint.textContent = 'RA no disponible en este dispositivo.';
       }
     });
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    const container = document.getElementById('scene');
+    const detailTag = document.getElementById('detailTag');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailBody = document.getElementById('detailBody');
+    const detailRel = document.getElementById('detailRel');
+
+    /* ── Contenido conceptual: TODOS los ítems al núcleo (Tema II) ──── */
+    const C = { cyan: 0x00e5ff, pink: 0xf472b6, amber: 0xfacc15, violet: 0xa78bfa, green: 0x34d399 };
+    const REL = 'Conecta directamente con → <b>Tema II</b> (núcleo)';
+
+    const DATA = [
+      { id: 'tema', tag: 'Tema II · IHC', title: 'Tema II: IHC y interfaces emergentes',
+        body: 'Núcleo del proyecto: cómo la psicología cognitiva explica la interacción con tecnologías que leen e interpretan la mente. Todos los ítems del mapa conectan directamente con este nodo.',
+        rel: 'Núcleo → todos los ítems del mapa', color: C.cyan, pos: [0, 0, 0], r: 1.05, level: 0 },
+      { id: 'cognicion', tag: 'Procesamiento cognitivo', title: 'Percepción, atención y memoria',
+        body: 'La IHC estudia cómo percibimos, atendemos y recordamos. El BCI conecta esos procesos con señales medibles (EEG) para diseñar interfaces que respondan a la intención.',
+        rel: REL, color: C.pink, pos: [-4.6, 1.5, -0.6], r: 0.72, level: 1 },
+      { id: 'emergentes', tag: 'Interfaces emergentes', title: 'Interfaces cerebro-computadora (BCI)',
+        body: 'Interacción sin manos ni voz: el EEG capta la actividad cortical y la traduce en comandos. Es la interfaz emergente central de la escultura.',
+        rel: REL, color: C.amber, pos: [4.6, 1.5, -0.6], r: 0.72, level: 1 },
+      { id: 'psicologia', tag: 'Aspectos psicológicos', title: 'Privacidad mental y agencia',
+        body: 'Si una máquina puede leer impulsos, ¿quién es dueño del pensamiento? El proyecto visibiliza el debate: privacidad mental, autonomía y extensión de la cognición.',
+        rel: REL, color: C.violet, pos: [-3.4, -2.4, 0.8], r: 0.72, level: 1 },
+      { id: 'objetivo', tag: 'Objetivo y entrega', title: 'Objetivo: RA sin instalar apps',
+        body: 'Mostrar el busto BCI en realidad aumentada sobre un escritorio (35 cm, Z=0) desde el móvil, con ficha imprimible y QR. Sin aplicaciones nativas.',
+        rel: REL, color: C.green, pos: [3.4, -2.4, 0.8], r: 0.72, level: 1 },
+      { id: 'atencion', tag: 'Cognición', title: 'Atención e intención',
+        body: 'En un BCI, la intención (imaginar mover la mano, concentrarse) genera patrones EEG que el sistema clasifica. Es el puente entre mente y comando.',
+        rel: REL, color: C.pink, pos: [-6.8, 2.8, -1.4], r: 0.5, level: 2 },
+      { id: 'memoria', tag: 'Cognición', title: 'Memoria de trabajo y carga mental',
+        body: 'Las interfaces deben reducir la carga cognitiva. El casco BCI ilustra cómo adaptar la interfaz al esfuerzo mental del usuario.',
+        rel: REL, color: C.pink, pos: [-6.4, 0.4, 0.6], r: 0.5, level: 2 },
+      { id: 'eeg', tag: 'Interfaz emergente · 3D', title: 'EEG no invasivo · Sistema 10-20',
+        body: '11 electrodos (Fp1, Fp2, T3, T4, C3, C4, Pz…) colocados por ray_cast sobre el cráneo real. En el modelo: carcasa titanio + núcleo cian emisivo.',
+        rel: REL, color: C.amber, pos: [6.8, 2.8, -1.4], r: 0.5, level: 2 },
+      { id: 'ra', tag: 'Interfaz emergente · WebAR', title: 'WebAR: Quick Look / Scene Viewer / WebXR',
+        body: 'Un solo enlace HTTPS abre la pieza en RA: Safari (AR Quick Look) en iPhone y Chrome + ARCore en Android. Sin descargar aplicaciones.',
+        rel: REL, color: C.amber, pos: [6.4, 0.4, 0.6], r: 0.5, level: 2 },
+      { id: 'privacidad', tag: 'Psicológico', title: 'Privacidad mental',
+        body: 'Los datos neuronales son datos íntimos. El Tema II exige diseñar con consentimiento, minimización y control por parte del usuario.',
+        rel: REL, color: C.violet, pos: [-5.4, -3.6, 1.4], r: 0.5, level: 2 },
+      { id: 'extension', tag: 'Psicológico', title: 'Extensión de la cognición',
+        body: 'La mente se extiende en herramientas: el BCI es el caso extremo donde la frontera cerebro-máquina se vuelve difusa.',
+        rel: REL, color: C.violet, pos: [-2.4, -4.0, 0.2], r: 0.5, level: 2 },
+      { id: 'pieza', tag: 'Pieza 3D', title: 'La escultura: técnica y escala',
+        body: 'Cabeza real escalada a 35 cm con pivote en Z=0, menos de 40 000 polígonos, materiales PBR (porcelana mate, fibra negra, cian emisivo) y exportación modelo.glb.',
+        rel: REL, color: C.green, pos: [5.4, -3.6, 1.4], r: 0.5, level: 2 },
+      { id: 'entrega', tag: 'Entrega', title: 'Entrega: GitHub Pages + QR + ficha',
+        body: 'Despliegue HTTPS en GitHub Pages, botón “Ver objeto en tu espacio (RA)”, QR que abre esta página y ficha imprimible de 18.5 × 12.5 cm con datos del estudiante.',
+        rel: REL, color: C.green, pos: [2.4, -4.0, 0.2], r: 0.5, level: 2 },
+    ];
+
+    const byId = {};
+    DATA.forEach(n => byId[n.id] = n);
+
+    /* ── Escena Three.js ────────────────────────────────────────────── */
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.domElement.style.position = 'absolute';
+    labelRenderer.domElement.style.inset = '0';
+    labelRenderer.domElement.style.pointerEvents = 'none';
+    container.style.position = 'relative';
+    container.appendChild(labelRenderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x04070d, 16, 30);
+
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
+    const HOME = new THREE.Vector3(0, 3.2, 11.5);
+    camera.position.copy(HOME);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.9;
+    controls.minDistance = 5;
+    controls.maxDistance = 20;
+    controls.target.set(0, 0, 0);
+
+    /* Fondo estrellado sutil */
+    {
+      const N = 500, pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        const r = 14 + Math.random() * 10, t = Math.random() * Math.PI * 2, p = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(p) * Math.cos(t);
+        pos[i * 3 + 1] = r * Math.cos(p);
+        pos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x67e8f9, size: 0.045, transparent: true, opacity: 0.55 })));
+    }
+
+    /* Suelo en rejilla (eco del Z=0 del modelo) */
+    const grid = new THREE.GridHelper(18, 36, 0x00e5ff, 0x1e293b);
+    grid.position.y = -5.2;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.28;
+    scene.add(grid);
+
+    /* Nodos */
+    const nodeMeshes = [];
+
+    function makeLabel(text, colorCss, small) {
+      const el = document.createElement('div');
+      el.textContent = text;
+      el.style.cssText = `
+        font-family: Inter, system-ui, sans-serif;
+        font-size: ${small ? '10px' : '12px'};
+        font-weight: ${small ? '600' : '800'};
+        letter-spacing: 0.02em;
+        color: #f1f5f9;
+        background: rgba(4, 10, 20, 0.78);
+        border: 1px solid ${colorCss};
+        padding: ${small ? '2px 7px' : '4px 10px'};
+        border-radius: 999px;
+        white-space: nowrap;
+        transform: translateY(-0.2em);
+        pointer-events: none;
+      `;
+      return new CSS2DObject(el);
+    }
+
+    DATA.forEach(n => {
+      const color = new THREE.Color(n.color);
+      const geo = n.level === 0
+        ? new THREE.IcosahedronGeometry(n.r, 2)
+        : new THREE.SphereGeometry(n.r, 32, 24);
+      const mat = new THREE.MeshStandardMaterial({
+        color, roughness: 0.28, metalness: 0.1,
+        emissive: color, emissiveIntensity: n.level === 0 ? 0.55 : 0.35,
+        transparent: true, opacity: 0.96,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(...n.pos);
+      mesh.userData.node = n;
+      mesh.userData.baseScale = 1;
+      scene.add(mesh);
+      nodeMeshes.push(mesh);
+
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(n.r * 1.25, n.r * 1.38, 48),
+        new THREE.MeshBasicMaterial({ color: n.color, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      halo.rotation.x = Math.PI / 2.4;
+      mesh.add(halo);
+
+      const label = makeLabel(n.title, '#' + color.getHexString(), n.level === 2);
+      label.position.set(0, n.r + 0.32, 0);
+      mesh.add(label);
+    });
+
+    /* Aristas: TODOS los ítems conectados directamente al núcleo */
+    const edges = [];
+    function link(aId, bId) {
+      const a = byId[aId], b = byId[bId];
+      if (!a || !b) return;
+      const va = new THREE.Vector3(...a.pos), vb = new THREE.Vector3(...b.pos);
+      const mid = va.clone().add(vb).multiplyScalar(0.5);
+      mid.y += 0.55;
+      const curve = new THREE.QuadraticBezierCurve3(va, mid, vb);
+      const geo = new THREE.TubeGeometry(curve, 28, 0.035, 8, false);
+      const tube = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(a.color), transparent: true, opacity: 0.75 }));
+      scene.add(tube);
+      edges.push({ tube, curve, aId, bId });
+
+      const pulse = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      pulse.userData.curve = curve;
+      pulse.userData.offset = Math.random();
+      scene.add(pulse);
+      edges.push({ pulse });
+    }
+    DATA.forEach(n => { if (n.id !== 'tema') link('tema', n.id); });
+
+    /* Luces */
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(5, 8, 6); scene.add(key);
+    const rim = new THREE.PointLight(0x00e5ff, 30, 30); rim.position.set(-6, -3, -6); scene.add(rim);
+
+    /* ── Interacción: selección por clic/toque ──────────────────────── */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let selected = null;
+    const clock = new THREE.Clock();
+
+    function showDetail(n) {
+      detailTag.textContent = n.tag;
+      detailTitle.textContent = n.title;
+      detailBody.textContent = n.body;
+      detailRel.innerHTML = n.rel;
+    }
+
+    function selectNode(mesh) {
+      if (selected) selected.userData.baseScale = 1;
+      selected = mesh;
+      if (selected) selected.userData.baseScale = 1.22;
+      if (mesh) showDetail(mesh.userData.node);
+      nodeMeshes.forEach(m => {
+        const active = !mesh || m === mesh;
+        m.material.opacity = active ? 0.96 : 0.32;
+        m.material.emissiveIntensity = active ? (m.userData.node.level === 0 ? 0.55 : 0.35) : 0.08;
+      });
+    }
+
+    let downAt = null;
+    renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!downAt) return;
+      const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+      downAt = null;
+      if (moved > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(nodeMeshes, false);
+      selectNode(hits.length ? hits[0].object : null);
+    });
+
+    /* Controles */
+    const btnOrbit = document.getElementById('btnOrbit');
+    btnOrbit.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnOrbit.classList.toggle('active', controls.autoRotate);
+      btnOrbit.textContent = controls.autoRotate ? 'Órbita automática' : 'Órbita desactivada';
+    });
+    controls.addEventListener('start', () => {
+      if (controls.autoRotate) { controls.autoRotate = false; btnOrbit.classList.remove('active'); btnOrbit.textContent = 'Órbita desactivada'; }
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      camera.position.copy(HOME);
+      controls.target.set(0, 0, 0);
+      selectNode(null);
+      detailTag.textContent = 'Tema II · IHC';
+      detailTitle.textContent = 'Explora el mapa';
+      detailBody.textContent = 'Toca cualquier nodo para ver qué significa dentro del proyecto. El nodo central es el Tema II completo.';
+      detailRel.textContent = '';
+    });
+
+    /* ── Tamaño y bucle ──────────────────────────────────────────────── */
+    function resize() {
+      const w = container.clientWidth || 800, h = container.clientHeight || 560;
+      renderer.setSize(w, h, false);
+      labelRenderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    selectNode(nodeMeshes[0]);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      nodeMeshes.forEach((m, i) => {
+        const target = m.userData.baseScale * (1 + Math.sin(t * 1.6 + i * 1.3) * 0.03);
+        m.scale.setScalar(THREE.MathUtils.lerp(m.scale.x, target, 0.12));
+        m.rotation.y = t * 0.12 + i;
+      });
+
+      edges.forEach(e => {
+        if (e.pulse) {
+          const u = (t * 0.22 + e.pulse.userData.offset) % 1;
+          e.pulse.position.copy(e.pulse.userData.curve.getPoint(u));
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+    }
+    animate();
   </script>
 </body>
 </html>
